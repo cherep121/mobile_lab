@@ -23,3 +23,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "mobile_lab"
+include(":rickandmorty_lab8")
