@@ -7,10 +7,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.rickandmorty_lab8.ui.characters.CharactersScreen
-import com.example.rickandmorty_lab8.ui.characters.CharactersViewModel
-import com.example.rickandmorty_lab8.ui.characters.CharactersViewModelFactory
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,13 +22,7 @@ class MainActivity : ComponentActivity() {
                     background = Color(0xFF0E1519),
                 ),
             ) {
-                val viewModel: CharactersViewModel = viewModel(
-                    factory = CharactersViewModelFactory(repository),
-                )
-                CharactersScreen(
-                    viewModel = viewModel,
-                    onCharacterClick = {},
-                )
+                RickAndMortyApp(repository = repository)
             }
         }
     }

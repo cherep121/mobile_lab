@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -145,7 +144,7 @@ private fun CharacterCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = character.displayType,
+                    text = character.displayType.toRussianType(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary,
                     maxLines = 2,
@@ -201,4 +200,13 @@ private fun String.toRussianStatus(): String = when (lowercase()) {
     "alive" -> "Жив"
     "dead" -> "Мёртв"
     else -> "Статус неизвестен"
+}
+
+private fun String.toRussianType(): String = when (lowercase()) {
+    "human" -> "Человек"
+    "alien" -> "Пришелец"
+    "robot" -> "Робот"
+    "humanoid" -> "Гуманоид"
+    "animal" -> "Животное"
+    else -> this
 }
