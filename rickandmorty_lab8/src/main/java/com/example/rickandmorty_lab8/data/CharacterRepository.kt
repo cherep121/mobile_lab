@@ -7,9 +7,6 @@ import com.example.rickandmorty_lab8.model.Character
 import com.example.rickandmorty_lab8.model.CharacterDetails
 import com.example.rickandmorty_lab8.network.RickAndMortyApi
 import com.example.rickandmorty_lab8.network.dto.toModel
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 
 interface CharacterRepository {
@@ -25,11 +22,16 @@ class NetworkCharacterRepository(
         pagingSourceFactory = { CharacterPagingSource(api) },
     ).flow
 
-    override suspend fun characterDetails(id: Int): CharacterDetails = coroutineScope {
+    override suspend fun characterDetails(id: Int): CharacterDetails {
         val character = api.getCharacter(id).toModel()
-        val episodes = character.episodeUrls.map { url ->
-            async { api.getEpisode(url).toModel() }
-        }.awaitAll().sortedBy { it.id }
-        CharacterDetails(character, episodes)
+        val episodeIds = character.episodeUrls.mapNotNull { url ->
+            url.substringAfterLast('/').toIntOrNull()
+        }
+        val episodes = when (episodeIds.size) {
+            0 -> emptyList()
+            1 -> listOf(api.getEpisode(episodeIds.first()).toModel())
+            else -> api.getEpisodes(episodeIds.joinToString(",")).map { it.toModel() }
+        }
+        return CharacterDetails(character, episodes.sortedBy { it.id })
     }
 }
