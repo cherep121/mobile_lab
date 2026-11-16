@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 class MainActivity : ComponentActivity() {
@@ -15,11 +15,11 @@ class MainActivity : ComponentActivity() {
         val repository = (application as RickAndMortyApplication).container.characterRepository
         setContent {
             MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = Color(0xFF9BE564),
-                    secondary = Color(0xFF57C8FF),
-                    surface = Color(0xFF172026),
-                    background = Color(0xFF0E1519),
+                colorScheme = lightColorScheme(
+                    primary = Color(0xFF2E7D32),
+                    secondary = Color(0xFF0277BD),
+                    surface = Color(0xFFFFFFFF),
+                    background = Color(0xFFF6FAF3),
                 ),
             ) {
                 RickAndMortyApp(repository = repository)
