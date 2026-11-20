@@ -18,6 +18,7 @@ import androidx.room.Room
 import com.example.tasks_lab9.data.TasksDatabase
 import com.example.tasks_lab9.data.TasksRepository
 import com.example.tasks_lab9.ui.TaskListScreen
+import com.example.tasks_lab9.ui.TaskEditScreen
 
 private val ComponentActivity.dataStore by preferencesDataStore(name = "task_settings")
 
@@ -48,6 +49,13 @@ class MainActivity : ComponentActivity() {
                                 viewModel = tasksViewModel,
                                 onCreateTask = { navController.navigate("edit/0") },
                                 onOpenTask = { navController.navigate("details/$it") },
+                            )
+                        }
+                        composable("edit/{taskId}") { backStackEntry ->
+                            TaskEditScreen(
+                                taskId = backStackEntry.arguments?.getString("taskId")?.toLongOrNull() ?: 0,
+                                viewModel = tasksViewModel,
+                                onBack = { navController.popBackStack() },
                             )
                         }
                     }
