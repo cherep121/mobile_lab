@@ -19,6 +19,7 @@ import com.example.tasks_lab9.data.TasksDatabase
 import com.example.tasks_lab9.data.TasksRepository
 import com.example.tasks_lab9.ui.TaskListScreen
 import com.example.tasks_lab9.ui.TaskEditScreen
+import com.example.tasks_lab9.ui.TaskDetailsScreen
 
 private val ComponentActivity.dataStore by preferencesDataStore(name = "task_settings")
 
@@ -56,6 +57,18 @@ class MainActivity : ComponentActivity() {
                                 taskId = backStackEntry.arguments?.getString("taskId")?.toLongOrNull() ?: 0,
                                 viewModel = tasksViewModel,
                                 onBack = { navController.popBackStack() },
+                            )
+                        }
+                        composable("details/{taskId}") { backStackEntry ->
+                            val taskId = backStackEntry.arguments
+                                ?.getString("taskId")
+                                ?.toLongOrNull()
+                                ?: return@composable
+                            TaskDetailsScreen(
+                                taskId = taskId,
+                                viewModel = tasksViewModel,
+                                onBack = { navController.popBackStack() },
+                                onEdit = { navController.navigate("edit/$taskId") },
                             )
                         }
                     }

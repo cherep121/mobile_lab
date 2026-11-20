@@ -20,7 +20,10 @@ class TasksRepository(
     private val sortOptionKey = stringPreferencesKey("sort_option")
 
     val selectedDate: Flow<LocalDate> = dataStore.data.map { preferences ->
-        LocalDate.ofEpochDay(preferences[selectedDateKey] ?: LocalDate.now().toEpochDay())
+        val savedDate = LocalDate.ofEpochDay(
+            preferences[selectedDateKey] ?: LocalDate.now().toEpochDay(),
+        )
+        if (savedDate.isBefore(LocalDate.now())) LocalDate.now() else savedDate
     }
 
     val sortOption: Flow<SortOption> = dataStore.data.map { preferences ->
