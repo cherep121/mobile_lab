@@ -23,3 +23,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "mobile_lab"
+include(":tasks_lab9")
