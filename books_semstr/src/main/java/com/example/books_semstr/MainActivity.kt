@@ -10,7 +10,15 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.example.books_semstr.domain.repository.BooksRepository
+import com.example.books_semstr.ui.details.DetailsScreen
+import com.example.books_semstr.ui.details.DetailsViewModel
+import com.example.books_semstr.ui.navigation.DetailsRoute
+import com.example.books_semstr.ui.navigation.SearchRoute
 import com.example.books_semstr.ui.search.SearchScreen
 import com.example.books_semstr.ui.search.SearchViewModel
 
@@ -22,13 +30,31 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    val searchViewModel: SearchViewModel = viewModel(
-                        factory = searchViewModelFactory(repository),
-                    )
-                    SearchScreen(
-                        viewModel = searchViewModel,
-                        onOpenBook = {},
-                    )
+                    val navController = rememberNavController()
+                    NavHost(navController = navController, startDestination = SearchRoute) {
+                        composable<SearchRoute> {
+                            val searchViewModel: SearchViewModel = viewModel(
+                                factory = searchViewModelFactory(repository),
+                            )
+                            SearchScreen(
+                                viewModel = searchViewModel,
+                                onOpenBook = { bookId ->
+                                    navController.navigate(DetailsRoute(bookId))
+                                },
+                            )
+                        }
+                        composable<DetailsRoute> { backStackEntry ->
+                            val route = backStackEntry.toRoute<DetailsRoute>()
+                            val detailsViewModel: DetailsViewModel = viewModel(
+                                key = "details-${route.bookId}",
+                                factory = detailsViewModelFactory(repository, route.bookId),
+                            )
+                            DetailsScreen(
+                                viewModel = detailsViewModel,
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -40,4 +66,11 @@ private fun searchViewModelFactory(repository: BooksRepository) =
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
             SearchViewModel(repository) as T
+    }
+
+private fun detailsViewModelFactory(repository: BooksRepository, bookId: String) =
+    object : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            DetailsViewModel(repository, bookId) as T
     }
