@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BookDao {
-    @Query("SELECT * FROM books WHERE query = :query ORDER BY title COLLATE NOCASE")
+    @Query("SELECT * FROM books WHERE query = :query ORDER BY cachedAt, title COLLATE NOCASE")
     fun observeByQuery(query: String): Flow<List<BookEntity>>
 
     @Query("SELECT * FROM books WHERE id = :id LIMIT 1")
@@ -20,6 +20,9 @@ interface BookDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(books: List<BookEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertNew(books: List<BookEntity>)
 
     @Query("DELETE FROM books WHERE query = :query")
     suspend fun deleteByQuery(query: String)

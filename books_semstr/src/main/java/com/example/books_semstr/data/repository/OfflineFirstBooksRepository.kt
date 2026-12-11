@@ -27,21 +27,33 @@ class OfflineFirstBooksRepository(
     override fun observeBook(bookId: String): Flow<Book?> =
         bookDao.observeById(bookId).map { it?.toDomain() }
 
-    override suspend fun refreshBooks(query: String, force: Boolean): AppResult<Unit> =
+    override suspend fun refreshBooks(
+        query: String,
+        force: Boolean,
+        page: Int,
+        append: Boolean,
+        sort: String?,
+    ): AppResult<Unit> =
         withContext(ioDispatcher) {
             val normalizedQuery = query.normalized()
             if (normalizedQuery.isBlank()) return@withContext AppResult.Success(Unit)
 
             val lastUpdate = bookDao.lastUpdatedAt(normalizedQuery) ?: 0L
             val cacheIsFresh = System.currentTimeMillis() - lastUpdate < CACHE_LIFETIME_MS
-            if (!force && cacheIsFresh) return@withContext AppResult.Success(Unit)
+            if (!force && page == 1 && !append && cacheIsFresh) {
+                return@withContext AppResult.Success(Unit)
+            }
 
             try {
                 val now = System.currentTimeMillis()
-                val books = remoteDataSource.search(query.trim()).map { dto ->
+                val books = remoteDataSource.search(query.trim(), page, sort).map { dto ->
                     dto.toEntity(normalizedQuery, now)
                 }
-                bookDao.replaceQuery(normalizedQuery, books)
+                if (append) {
+                    bookDao.insertNew(books)
+                } else {
+                    bookDao.replaceQuery(normalizedQuery, books)
+                }
                 AppResult.Success(Unit)
             } catch (error: Exception) {
                 val message = if (error is IOException) {

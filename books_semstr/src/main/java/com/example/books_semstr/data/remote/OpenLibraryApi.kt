@@ -9,7 +9,9 @@ interface OpenLibraryApi {
     suspend fun searchBooks(
         @Query("q") query: String,
         @Query("fields") fields: String = SEARCH_FIELDS,
-        @Query("limit") limit: Int = 30,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 15,
+        @Query("sort") sort: String? = null,
         @Query("lang") language: String = "ru",
     ): SearchResponse
 

@@ -103,7 +103,12 @@ fun SearchScreen(
 
             Spacer(Modifier.height(12.dp))
             when {
-                uiState.books.isNotEmpty() -> BookList(uiState.books, onOpenBook)
+                uiState.books.isNotEmpty() -> BookList(
+                    books = uiState.books,
+                    isLoadingMore = uiState.isLoadingMore,
+                    onLoadMore = { viewModel.onEvent(SearchEvent.LoadMore) },
+                    onOpenBook = onOpenBook,
+                )
                 uiState.isLoading -> Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
@@ -121,10 +126,26 @@ fun SearchScreen(
 }
 
 @Composable
-private fun BookList(books: List<Book>, onOpenBook: (String) -> Unit) {
+private fun BookList(
+    books: List<Book>,
+    isLoadingMore: Boolean,
+    onLoadMore: () -> Unit,
+    onOpenBook: (String) -> Unit,
+) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items(books, key = { it.id }) { book ->
             BookCard(book = book, onClick = { onOpenBook(book.id) })
+        }
+        item {
+            Button(
+                onClick = onLoadMore,
+                enabled = !isLoadingMore,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+            ) {
+                Text(if (isLoadingMore) "Загрузка..." else "Показать ещё")
+            }
         }
     }
 }
