@@ -12,6 +12,8 @@ data class SearchUiState(
 
 sealed interface SearchEvent {
     data class Search(val query: String) : SearchEvent
+    data class ToggleFavorite(val book: Book) : SearchEvent
+    data object GoHome : SearchEvent
     data object LoadMore : SearchEvent
     data object Retry : SearchEvent
 }

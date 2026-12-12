@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.Flow
 interface BooksRepository {
     fun observeBooks(query: String): Flow<List<Book>>
     fun observeBook(bookId: String): Flow<Book?>
+    fun observeFavorites(): Flow<List<Book>>
+    fun observeFavoriteIds(): Flow<Set<String>>
+    suspend fun toggleFavorite(book: Book)
     suspend fun refreshBooks(
         query: String,
         force: Boolean = false,

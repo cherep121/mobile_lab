@@ -5,11 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.example.books_semstr.domain.repository.BooksRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class DetailsViewModel(
-    repository: BooksRepository,
+    private val repository: BooksRepository,
     bookId: String,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(DetailsUiState())
@@ -17,9 +18,19 @@ class DetailsViewModel(
 
     init {
         viewModelScope.launch {
-            repository.observeBook(bookId).collect { book ->
+            combine(
+                repository.observeBook(bookId),
+                repository.observeFavoriteIds(),
+            ) { book, favoriteIds ->
+                book?.copy(isFavorite = book.id in favoriteIds)
+            }.collect { book ->
                 _uiState.update { DetailsUiState(book = book, isLoading = false) }
             }
         }
+    }
+
+    fun toggleFavorite() {
+        val book = _uiState.value.book ?: return
+        viewModelScope.launch { repository.toggleFavorite(book) }
     }
 }

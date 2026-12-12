@@ -1,5 +1,6 @@
 package com.example.books_semstr.ui.search
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,9 +42,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.example.books_semstr.domain.model.Book
@@ -51,6 +57,7 @@ import com.example.books_semstr.domain.model.Book
 fun SearchScreen(
     viewModel: SearchViewModel,
     onOpenBook: (String) -> Unit,
+    onOpenFavorites: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -62,6 +69,13 @@ fun SearchScreen(
         keyboardController?.hide()
     }
 
+    fun returnHome() {
+        searchText = ""
+        viewModel.onEvent(SearchEvent.GoHome)
+    }
+
+    BackHandler(enabled = uiState.query.isNotBlank()) { returnHome() }
+
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let { message ->
             snackbarHostState.showSnackbar(message)
@@ -69,7 +83,24 @@ fun SearchScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Каталог книг") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Каталог книг") },
+                navigationIcon = {
+                    if (uiState.query.isNotBlank()) {
+                        IconButton(
+                            onClick = { returnHome() },
+                            modifier = Modifier.semantics {
+                                contentDescription = "Вернуться на главную"
+                            },
+                        ) { Text("←", fontSize = 30.sp) }
+                    }
+                },
+                actions = {
+                    TextButton(onClick = onOpenFavorites) { Text("Избранное") }
+                },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
@@ -108,6 +139,9 @@ fun SearchScreen(
                     isLoadingMore = uiState.isLoadingMore,
                     onLoadMore = { viewModel.onEvent(SearchEvent.LoadMore) },
                     onOpenBook = onOpenBook,
+                    onToggleFavorite = {
+                        viewModel.onEvent(SearchEvent.ToggleFavorite(it))
+                    },
                 )
                 uiState.isLoading -> Box(
                     modifier = Modifier.fillMaxSize(),
@@ -131,10 +165,15 @@ private fun BookList(
     isLoadingMore: Boolean,
     onLoadMore: () -> Unit,
     onOpenBook: (String) -> Unit,
+    onToggleFavorite: (Book) -> Unit,
 ) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items(books, key = { it.id }) { book ->
-            BookCard(book = book, onClick = { onOpenBook(book.id) })
+            BookCard(
+                book = book,
+                onClick = { onOpenBook(book.id) },
+                onToggleFavorite = { onToggleFavorite(book) },
+            )
         }
         item {
             Button(
@@ -151,7 +190,11 @@ private fun BookList(
 }
 
 @Composable
-private fun BookCard(book: Book, onClick: () -> Unit) {
+fun BookCard(
+    book: Book,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit,
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -161,7 +204,8 @@ private fun BookCard(book: Book, onClick: () -> Unit) {
             modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (book.coverUrl != null) {
+            var imageFailed by remember(book.coverUrl) { mutableStateOf(false) }
+            if (book.coverUrl != null && !imageFailed) {
                 AsyncImage(
                     model = book.coverUrl,
                     contentDescription = "Обложка книги ${book.title}",
@@ -169,6 +213,7 @@ private fun BookCard(book: Book, onClick: () -> Unit) {
                         .size(width = 80.dp, height = 112.dp)
                         .clip(RoundedCornerShape(8.dp)),
                     contentScale = ContentScale.Crop,
+                    onError = { imageFailed = true },
                 )
             } else {
                 Box(
@@ -183,6 +228,14 @@ private fun BookCard(book: Book, onClick: () -> Unit) {
                 book.firstPublishYear?.let { year ->
                     Text("Первая публикация: $year")
                 }
+            }
+            IconButton(onClick = onToggleFavorite) {
+                Text(
+                    text = if (book.isFavorite) "♥" else "♡",
+                    fontSize = 26.sp,
+                    color = if (book.isFavorite) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

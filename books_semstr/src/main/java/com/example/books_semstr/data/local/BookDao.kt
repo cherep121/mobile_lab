@@ -27,6 +27,24 @@ interface BookDao {
     @Query("DELETE FROM books WHERE query = :query")
     suspend fun deleteByQuery(query: String)
 
+    @Query("SELECT * FROM favorite_books ORDER BY savedAt DESC")
+    fun observeFavorites(): Flow<List<FavoriteBookEntity>>
+
+    @Query("SELECT * FROM favorite_books WHERE id = :bookId LIMIT 1")
+    fun observeFavoriteById(bookId: String): Flow<FavoriteBookEntity?>
+
+    @Query("SELECT id FROM favorite_books")
+    fun observeFavoriteIds(): Flow<List<String>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM favorite_books WHERE id = :bookId)")
+    suspend fun isFavorite(bookId: String): Boolean
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFavorite(book: FavoriteBookEntity)
+
+    @Query("DELETE FROM favorite_books WHERE id = :bookId")
+    suspend fun deleteFavorite(bookId: String)
+
     @Transaction
     suspend fun replaceQuery(query: String, books: List<BookEntity>) {
         deleteByQuery(query)

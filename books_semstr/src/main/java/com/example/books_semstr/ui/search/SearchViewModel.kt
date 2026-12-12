@@ -7,6 +7,7 @@ import com.example.books_semstr.domain.result.AppResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -20,7 +21,14 @@ class SearchViewModel(private val repository: BooksRepository) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            query.flatMapLatest(repository::observeBooks).collect { books ->
+            query.flatMapLatest { currentQuery ->
+                combine(
+                    repository.observeBooks(currentQuery),
+                    repository.observeFavoriteIds(),
+                ) { books, favoriteIds ->
+                    books.map { book -> book.copy(isFavorite = book.id in favoriteIds) }
+                }
+            }.collect { books ->
                 _uiState.update { it.copy(books = books) }
             }
         }
@@ -34,10 +42,17 @@ class SearchViewModel(private val repository: BooksRepository) : ViewModel() {
                 if (newQuery.isBlank()) return
                 currentPage = 1
                 query.value = newQuery
-                _uiState.update {
-                    it.copy(query = newQuery, books = emptyList(), errorMessage = null)
-                }
+                _uiState.update { it.copy(query = newQuery, errorMessage = null) }
                 refresh(force = true, page = 1, append = false)
+            }
+            is SearchEvent.ToggleFavorite -> viewModelScope.launch {
+                repository.toggleFavorite(event.book)
+            }
+            SearchEvent.GoHome -> {
+                currentPage = 1
+                query.value = HOME_QUERY
+                _uiState.update { it.copy(query = "", errorMessage = null) }
+                refresh(force = false, page = 1, append = false)
             }
             SearchEvent.LoadMore -> loadMore()
             SearchEvent.Retry -> refresh(force = true, page = 1, append = false)
@@ -84,7 +99,7 @@ class SearchViewModel(private val repository: BooksRepository) : ViewModel() {
     }
 
     companion object {
-        const val HOME_QUERY = "language:rus"
+        const val HOME_QUERY = "language:rus cover_i:*"
         const val RANDOM_SORT = "random"
     }
 }

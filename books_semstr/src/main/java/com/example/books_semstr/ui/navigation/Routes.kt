@@ -6,4 +6,7 @@ import kotlinx.serialization.Serializable
 data object SearchRoute
 
 @Serializable
+data object FavoritesRoute
+
+@Serializable
 data class DetailsRoute(val bookId: String)

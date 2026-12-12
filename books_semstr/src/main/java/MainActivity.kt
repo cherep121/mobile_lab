@@ -18,7 +18,10 @@ import com.example.books_semstr.domain.repository.BooksRepository
 import com.example.books_semstr.ui.details.DetailsScreen
 import com.example.books_semstr.ui.details.DetailsViewModel
 import com.example.books_semstr.ui.navigation.DetailsRoute
+import com.example.books_semstr.ui.navigation.FavoritesRoute
 import com.example.books_semstr.ui.navigation.SearchRoute
+import com.example.books_semstr.ui.favorites.FavoritesScreen
+import com.example.books_semstr.ui.favorites.FavoritesViewModel
 import com.example.books_semstr.ui.search.SearchScreen
 import com.example.books_semstr.ui.search.SearchViewModel
 
@@ -38,6 +41,23 @@ class MainActivity : ComponentActivity() {
                             )
                             SearchScreen(
                                 viewModel = searchViewModel,
+                                onOpenBook = { bookId ->
+                                    navController.navigate(DetailsRoute(bookId))
+                                },
+                                onOpenFavorites = {
+                                    navController.navigate(FavoritesRoute)
+                                },
+                            )
+                        }
+                        composable<FavoritesRoute> {
+                            val favoritesViewModel: FavoritesViewModel = viewModel(
+                                factory = favoritesViewModelFactory(repository),
+                            )
+                            FavoritesScreen(
+                                viewModel = favoritesViewModel,
+                                onBack = {
+                                    navController.popBackStack(SearchRoute, inclusive = false)
+                                },
                                 onOpenBook = { bookId ->
                                     navController.navigate(DetailsRoute(bookId))
                                 },
@@ -73,4 +93,11 @@ private fun detailsViewModelFactory(repository: BooksRepository, bookId: String)
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
             DetailsViewModel(repository, bookId) as T
+    }
+
+private fun favoritesViewModelFactory(repository: BooksRepository) =
+    object : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            FavoritesViewModel(repository) as T
     }

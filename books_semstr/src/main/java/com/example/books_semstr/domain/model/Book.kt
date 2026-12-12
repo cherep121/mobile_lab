@@ -7,7 +7,8 @@ data class Book(
     val firstPublishYear: Int?,
     val coverId: Int?,
     val subjects: String,
+    val isFavorite: Boolean = false,
 ) {
     val coverUrl: String?
-        get() = coverId?.let { "https://covers.openlibrary.org/b/id/$it-M.jpg?default=false" }
+        get() = coverId?.let { "https://covers.openlibrary.org/b/id/$it-M.jpg" }
 }

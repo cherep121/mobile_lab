@@ -2,6 +2,7 @@ package com.example.books_semstr.data.repository
 
 import com.example.books_semstr.data.local.BookDao
 import com.example.books_semstr.data.local.BookEntity
+import com.example.books_semstr.data.local.FavoriteBookEntity
 import com.example.books_semstr.data.remote.BookDto
 import com.example.books_semstr.data.remote.BooksRemoteDataSource
 import com.example.books_semstr.domain.model.Book
@@ -11,6 +12,7 @@ import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -24,8 +26,28 @@ class OfflineFirstBooksRepository(
             entities.map(BookEntity::toDomain)
         }
 
-    override fun observeBook(bookId: String): Flow<Book?> =
-        bookDao.observeById(bookId).map { it?.toDomain() }
+    override fun observeBook(bookId: String): Flow<Book?> = combine(
+        bookDao.observeById(bookId),
+        bookDao.observeFavoriteById(bookId),
+    ) { cachedBook, favoriteBook ->
+        cachedBook?.toDomain() ?: favoriteBook?.toDomain()
+    }
+
+    override fun observeFavorites(): Flow<List<Book>> =
+        bookDao.observeFavorites().map { entities ->
+            entities.map(FavoriteBookEntity::toDomain)
+        }
+
+    override fun observeFavoriteIds(): Flow<Set<String>> =
+        bookDao.observeFavoriteIds().map(List<String>::toSet)
+
+    override suspend fun toggleFavorite(book: Book) = withContext(ioDispatcher) {
+        if (bookDao.isFavorite(book.id)) {
+            bookDao.deleteFavorite(book.id)
+        } else {
+            bookDao.insertFavorite(book.toFavoriteEntity(System.currentTimeMillis()))
+        }
+    }
 
     override suspend fun refreshBooks(
         query: String,
@@ -90,4 +112,24 @@ internal fun BookEntity.toDomain(): Book = Book(
     firstPublishYear = firstPublishYear,
     coverId = coverId,
     subjects = subjects,
+)
+
+internal fun FavoriteBookEntity.toDomain(): Book = Book(
+    id = id,
+    title = title,
+    authors = authors,
+    firstPublishYear = firstPublishYear,
+    coverId = coverId,
+    subjects = subjects,
+    isFavorite = true,
+)
+
+internal fun Book.toFavoriteEntity(savedAt: Long): FavoriteBookEntity = FavoriteBookEntity(
+    id = id,
+    title = title,
+    authors = authors,
+    firstPublishYear = firstPublishYear,
+    coverId = coverId,
+    subjects = subjects,
+    savedAt = savedAt,
 )
